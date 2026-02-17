@@ -1,0 +1,35 @@
+---
+title: "Final Project Draft Presentation"
+author: "Ethan Hayes, Riann Sarno, Gabriel Deng, Rishik Vishwakarma"
+output: html_document
+date: "December 02nd, 2025"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(dplyr)
+library(ggplot2)
+library(readr)
+library(scales)
+```
+
+```{r echo = FALSE, warning = FALSE, message = FALSE}
+movies <- read_csv("movies_metadata.csv")
+movies <- movies %>% select(budget, revenue) %>% filter(budget != 0, revenue != 0)
+#head(movies, 5)
+```
+
+
+```{r echo = FALSE, warning = FALSE, message = FALSE}
+ggplot(movies, aes(x = budget, y = revenue)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE) +
+  scale_y_continuous(labels = label_number(scale = 1e-6, suffix = " million")) +
+  scale_x_continuous(labels = label_number(scale = 1e-6, suffix = " million")) + 
+  labs(x = "Budget", y = "Revenue", title = "Movie Budget vs Revenue")
+
+  
+model <- lm(revenue ~ budget, data = movies)
+summary(model)
+```
+

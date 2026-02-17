@@ -1,0 +1,96 @@
+---
+title: "Movie Budget vs Box Office Revenue Analysis"
+author: "Ethan Hayes, Riann Sarno, Gabriel Deng, Rishik Vishwakarma"
+output: html_document
+date: "December 02nd, 2025"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(dplyr)
+library(ggplot2)
+library(readr)
+library(scales)
+```
+
+## Introduction
+
+Movies vary greatly in how much they cost to make, and studios often pour huge amounts of money into productions hoping for equally huge payoffs at the box office. This naturally raises the question of whether spending more on a movie actually leads to higher box office revenue, or whether some films still fail to earn back what they cost.
+
+**Question of Interest:** Is there a relation between movie budget and box office revenue?
+
+**Thesis Statement:** Our analysis of the movie data suggests that there is clear evidence that movies with higher budgets tend to earn higher box office revenue.
+
+## Background
+
+The data is collected by TMDB and GroupLens from the TMDB Open API endpoints. The variables we tended to are Budget and Revenue. Budget is our independent variable, and revenue represents our dependent variable. A single row of the data set represents a single unique movie; each row contains various attributes about the movie.
+
+Budget represents the amount of money used to make a film, while revenue represents how much money the film earned in theatres. The dataset from TMDB and GroupLens provides information for each movie, which we can use to compare across many films. It will also help explain why examining budget and revenue together can reveal whether higher spending is associated with higher earnings.
+
+This dataset allows us to study how changes in production budget are associated with changes in box office revenue for a large set of films. However, there may be unusual factors that affect the analysis, such as movies with missing or zero budgets/revenues, extreme outliers (very high-budget blockbusters), or films with limited releases. These issues can influence both the visualization and the statistical results, so they need to be checked and possibly filtered.
+
+### Data Loading and Preparation
+
+```{r load-data, warning=FALSE, message=FALSE}
+movies <- read_csv("movies_metadata.csv")
+movies <- movies %>% 
+  select(budget, revenue) %>% 
+  filter(budget != 0, revenue != 0)
+```
+
+## Data Visualization
+
+The scatter plot below shows the relationship between movie budget and box office revenue. As the budget increases, we generally observe higher revenue values. The blue regression line illustrates this positive trend, though there is considerable variation around the line, indicating that budget alone does not perfectly predict revenue.
+
+```{r scatterplot, warning=FALSE, message=FALSE, fig.width=8, fig.height=6}
+ggplot(movies, aes(x = budget, y = revenue)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "lm", se = FALSE, color = "blue") +
+  scale_y_continuous(labels = label_number(scale = 1e-6, suffix = " million")) +
+  scale_x_continuous(labels = label_number(scale = 1e-6, suffix = " million")) + 
+  labs(x = "Budget (in millions)", 
+       y = "Revenue (in millions)", 
+       title = "Movie Budget vs Box Office Revenue") +
+  theme_minimal()
+```
+
+## Statistical Analysis
+
+Our parameter of interest is the slope of the linear relationship between movie budget and box office revenue in the population of all films represented in the dataset. The slope in this graph represents the expected change in revenue for each additional dollar spent on making a movie. We are using a simple linear regression to estimate the relationship. We will also be conducting a hypothesis test and constructing a confidence interval for the slope.
+
+**Checking Assumptions:**
+
+- **Linearity:** The scatter plot suggests a positive trend, but the relationship is noisy and not perfectly linear, which suggests the assumption is partially met.
+- **Independence:** Each movie is treated as an independent observation.
+
+**Hypotheses:**
+
+- **Null hypothesis (H₀):** There is no linear relationship between movie budget and revenue in the population (β₁ = 0).
+- **Alternative hypothesis (Hₐ):** There is a linear relationship (β₁ ≠ 0).
+
+### Regression Model
+
+```{r regression, warning=FALSE, message=FALSE}
+model <- lm(revenue ~ budget, data = movies)
+summary(model)
+```
+
+**Results:**
+
+The p-value for the slope coefficient is less than 2×10⁻¹⁶, which is extremely small and well below any conventional significance level.
+
+## Discussion
+
+**Interpretation:** Our p-value means that we have significant evidence to reject the null hypothesis that a movie's budget does not affect that movie's revenue. This essentially means that we have found that the more money a movie costs to produce, the more it will make in revenue.
+
+**Shortcomings:** One issue with our analysis is the assumption of homoskedasticity. Variance clearly increases as the budget increases, which can cause some errors with our statistical inference. This means that the error terms do not have constant variance, and the regression standard error is no longer valid. While this does not cause bias in the estimator, it does affect the validity of the t-test and p-values. Heteroskedasticity-robust standard errors could be used to fix this issue.
+
+**Future Research Questions:**
+
+- Is the relationship between budget and revenue truly linear, or could it be better estimated by a different function (e.g., logarithmic or polynomial)?
+- What other variables affect revenue beyond budget, such as marketing spend, star power of cast members, genre, release timing, or critical reviews?
+- How do factors like franchise status or sequel/prequel relationships influence the budget-revenue relationship?
+
+## Conclusion
+
+Our analysis provides strong statistical evidence that higher movie budgets are associated with higher box office revenues. While this relationship is clear and significant, it is important to note that budget explains only part of the variation in revenue, and many other factors contribute to a film's commercial success.
